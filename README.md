@@ -307,7 +307,9 @@ test/
   (`sm_scaffold_stage_root()`) that install/upgrade/repair creates under
   `/etc` and nothing else on the host ever cleans up. Idempotent; a
   second run, or a run against a host where install never completed,
-  exits `0`.
+  exits `0`. On the uninstall half of a Reinstall (FPP 10.4 and later
+  set `FPP_PLUGIN_REINSTALL=1`), it keeps the credential, coordinator
+  key, and state directories, so a Reinstall does not need a new pairing.
 - **`preStart.sh`** — runs at every `fppd` start, and its two checks are
   both purely local (a file test, plus a handful of local file reads for
   architecture detection — never the network), so they cost nothing on
