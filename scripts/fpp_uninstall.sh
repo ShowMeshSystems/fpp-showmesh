@@ -37,28 +37,34 @@ _sm_rm=$(sm_resolve_bin rm /bin/rm /usr/bin/rm) || {
     _sm_rm=/bin/rm
 }
 
-_sm_creddir=$(sm_credential_dir)
-if [ -e "$_sm_creddir" ]; then
-    sm_log "removing credential directory $_sm_creddir"
-    "$_sm_rm" -rf "$_sm_creddir"
+# FPP 10.4+ sets FPP_PLUGIN_REINSTALL=1 on the uninstall half of a Reinstall.
+# Keep the pairing and plugin state so the install half finds them in place.
+if [ "${FPP_PLUGIN_REINSTALL:-0}" = "1" ]; then
+    sm_log "reinstall: keeping the credential, coordinator key, and plugin state directories"
 else
-    sm_log "no credential directory at $_sm_creddir; nothing to remove"
-fi
+    _sm_creddir=$(sm_credential_dir)
+    if [ -e "$_sm_creddir" ]; then
+        sm_log "removing credential directory $_sm_creddir"
+        "$_sm_rm" -rf "$_sm_creddir"
+    else
+        sm_log "no credential directory at $_sm_creddir; nothing to remove"
+    fi
 
-_sm_statedir=$(sm_state_dir)
-if [ -e "$_sm_statedir" ]; then
-    sm_log "removing plugin state directory $_sm_statedir"
-    "$_sm_rm" -rf "$_sm_statedir"
-else
-    sm_log "no plugin state directory at $_sm_statedir; nothing to remove"
-fi
+    _sm_statedir=$(sm_state_dir)
+    if [ -e "$_sm_statedir" ]; then
+        sm_log "removing plugin state directory $_sm_statedir"
+        "$_sm_rm" -rf "$_sm_statedir"
+    else
+        sm_log "no plugin state directory at $_sm_statedir; nothing to remove"
+    fi
 
-_sm_trustdir=$(sm_trust_dir)
-if [ -e "$_sm_trustdir" ] || [ -L "$_sm_trustdir" ]; then
-    sm_log "removing coordinator key directory $_sm_trustdir"
-    "$_sm_rm" -rf "$_sm_trustdir"
-else
-    sm_log "no coordinator key directory at $_sm_trustdir; nothing to remove"
+    _sm_trustdir=$(sm_trust_dir)
+    if [ -e "$_sm_trustdir" ] || [ -L "$_sm_trustdir" ]; then
+        sm_log "removing coordinator key directory $_sm_trustdir"
+        "$_sm_rm" -rf "$_sm_trustdir"
+    else
+        sm_log "no coordinator key directory at $_sm_trustdir; nothing to remove"
+    fi
 fi
 
 _sm_stagedir=$(sm_scaffold_stage_root)

@@ -2021,12 +2021,22 @@ $_sm_trust_unin/state" ]; then
     echo "refusing to run the uninstall copy against real paths" >&2
     exit 1
 fi
-mkdir -p "$_sm_trust_unin/trust" "$_sm_trust_unin/cred" "$_sm_trust_unin/state"
+mkdir -p "$_sm_trust_unin/trust" "$_sm_trust_unin/cred" "$_sm_trust_unin/state" "$_sm_trust_unin/stage"
 printf 'stored-key\n' > "$_sm_trust_unin/trust/coordinator-fallback-public-key"
-out=$(SM_SCAFFOLD_STAGE_ROOT="$_sm_trust_unin/stage" sh "$_sm_trust_unin/scripts/fpp_uninstall.sh" 2>&1)
+printf 'paired-token\n' > "$_sm_trust_unin/cred/token"
+printf '{}\n' > "$_sm_trust_unin/state/config.json"
+out=$(FPP_PLUGIN_REINSTALL=1 SM_SCAFFOLD_STAGE_ROOT="$_sm_trust_unin/stage" sh "$_sm_trust_unin/scripts/fpp_uninstall.sh" 2>&1)
+status=$?
+assert_success "fpp_uninstall.sh succeeds on the uninstall half of a Reinstall" "$status"
+assert_eq "a Reinstall keeps the coordinator key" "stored-key" "$(cat "$_sm_trust_unin/trust/coordinator-fallback-public-key" 2>/dev/null)"
+assert_eq "a Reinstall keeps the paired credential" "paired-token" "$(cat "$_sm_trust_unin/cred/token" 2>/dev/null)"
+assert_eq "a Reinstall keeps the plugin state directory" "{}" "$(cat "$_sm_trust_unin/state/config.json" 2>/dev/null)"
+assert_eq "a Reinstall still removes the scaffold staging directory" "" "$( [ -e "$_sm_trust_unin/stage" ] && echo present )"
+out=$(FPP_PLUGIN_REINSTALL=0 SM_SCAFFOLD_STAGE_ROOT="$_sm_trust_unin/stage" sh "$_sm_trust_unin/scripts/fpp_uninstall.sh" 2>&1)
 status=$?
 assert_success "fpp_uninstall.sh succeeds" "$status"
 assert_eq "fpp_uninstall.sh removes the coordinator key directory and the key in it" "" "$( [ -e "$_sm_trust_unin/trust" ] && echo present )"
+assert_eq "a plain uninstall removes the credential and state directories" "" "$( [ -e "$_sm_trust_unin/cred" ] || [ -e "$_sm_trust_unin/state" ] && echo present )"
 out=$(SM_SCAFFOLD_STAGE_ROOT="$_sm_trust_unin/stage" sh "$_sm_trust_unin/scripts/fpp_uninstall.sh" 2>&1)
 status=$?
 assert_success "fpp_uninstall.sh is idempotent with the coordinator key directory already gone" "$status"
